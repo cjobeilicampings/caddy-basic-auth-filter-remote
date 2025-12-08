@@ -26,8 +26,10 @@ func (BasicAuthUser) CaddyModule() caddy.ModuleInfo {
 
 func (m *BasicAuthUser) ServeHTTP(w http.ResponseWriter, r *http.Request, next caddyhttp.Handler) error {
 	if userID, _, ok := r.BasicAuth(); ok {
-		extra := caddyhttp.ExtraLogFields(r.Context())
-		extra.Add(zap.String("remote_user", userID))
+		extra := r.Context().Value(caddyhttp.ExtraLogFieldsCtxKey).(*caddyhttp.ExtraLogFields)
+		if extra != nil {
+			extra.Add(zap.String("remote_user", userID))
+		}
 	}
 	return next.ServeHTTP(w, r)
 }
