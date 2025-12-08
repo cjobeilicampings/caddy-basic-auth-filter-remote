@@ -7,6 +7,7 @@ import (
 	"github.com/caddyserver/caddy/v2/caddyconfig/caddyfile"
 	"github.com/caddyserver/caddy/v2/caddyconfig/httpcaddyfile"
 	"github.com/caddyserver/caddy/v2/modules/caddyhttp"
+	"go.uber.org/zap"
 )
 
 func init() {
@@ -14,7 +15,6 @@ func init() {
 	httpcaddyfile.RegisterHandlerDirective("basic_auth_user", parseCaddyfile)
 }
 
-// BasicAuthUser extracts username from Basic Auth and exposes it as a variable.
 type BasicAuthUser struct{}
 
 func (BasicAuthUser) CaddyModule() caddy.ModuleInfo {
@@ -26,21 +26,21 @@ func (BasicAuthUser) CaddyModule() caddy.ModuleInfo {
 
 func (m *BasicAuthUser) ServeHTTP(w http.ResponseWriter, r *http.Request, next caddyhttp.Handler) error {
 	if userID, _, ok := r.BasicAuth(); ok {
-		caddyhttp.SetVar(r.Context(), "remote_user", userID)
+		extra := caddyhttp.ExtraLogFields(r.Context())
+		extra.Add(zap.String("remote_user", userID))
 	}
 	return next.ServeHTTP(w, r)
 }
 
 func parseCaddyfile(h httpcaddyfile.Helper) (caddyhttp.MiddlewareHandler, error) {
-	var m BasicAuthUser
-	return &m, nil
+	return new(BasicAuthUser), nil
+}
+
+func (*BasicAuthUser) UnmarshalCaddyfile(d *caddyfile.Dispenser) error {
+	return nil
 }
 
 var (
 	_ caddyhttp.MiddlewareHandler = (*BasicAuthUser)(nil)
 	_ caddyfile.Unmarshaler       = (*BasicAuthUser)(nil)
 )
-
-func (*BasicAuthUser) UnmarshalCaddyfile(d *caddyfile.Dispenser) error {
-	return nil
-}
