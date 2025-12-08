@@ -1,6 +1,6 @@
 module github.com/cjobeilicampings/caddy-basic-auth-filter-remote
 
-go 1.25
+go 1.23
 
 require github.com/caddyserver/caddy/v2 v2.10.2
 
